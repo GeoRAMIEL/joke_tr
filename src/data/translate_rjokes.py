@@ -48,7 +48,7 @@ FORMAT = {
 }
 
 
-def kept_jokes(path, limit):
+def kept_jokes(path, limit, eligible=None):
     count = 0
     with path.open(encoding="utf-8") as source:
         for line_number, line in enumerate(source, start=1):
@@ -58,6 +58,8 @@ def kept_jokes(path, limit):
                 record = json.loads(line)
                 screening = record["screening"]
                 if screening["decision"] != "keep":
+                    continue
+                if eligible is not None and not eligible(screening):
                     continue
                 joke = record["joke"]
                 explanation = screening["explanation"]
@@ -83,13 +85,13 @@ def translate(joke, language, key):
                                json.dumps(joke, ensure_ascii=False), key)
 
 
-def request_translation(joke, instructions, source_text, key):
+def request_translation(joke, instructions, source_text, key, *, max_output_tokens=2400):
     response = create_response({
         "model": DEFAULT_MODEL,
         "instructions": instructions,
         "input": source_text,
         "text": {"format": FORMAT},
-        "max_output_tokens": 2400,
+        "max_output_tokens": max_output_tokens,
         "store": False,
     }, key)
     status = response.get("status")
@@ -118,12 +120,12 @@ def request_translation(joke, instructions, source_text, key):
     }
 
 
-def main(translate_joke=translate, description=__doc__):
+def main(translate_joke=translate, description=__doc__, *, eligible=None):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--input", type=Path, default=ROOT / "data/rjoke_combined.jsonl")
     parser.add_argument("--output", type=Path, required=True, help="New translation JSONL file")
     parser.add_argument("--language", choices=LANGUAGES, required=True)
-    parser.add_argument("--limit", type=int, help="Translate at most N kept jokes")
+    parser.add_argument("--limit", type=int, help="Translate at most N eligible jokes")
     parser.add_argument("--key-file", type=Path, default=ROOT / "gpt-key.txt")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
@@ -131,7 +133,7 @@ def main(translate_joke=translate, description=__doc__):
 
     count = 0
     try:
-        jokes = list(kept_jokes(args.input, args.limit))
+        jokes = list(kept_jokes(args.input, args.limit, eligible))
         key = read_api_key(args.key_file) if jokes else None
         with args.output.open("x", encoding="utf-8") as output:
             for joke in jokes:
