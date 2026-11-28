@@ -1,0 +1,3 @@
+[submodule "thirdparty/Pun2Pun"]
+	path = thirdparty/Pun2Pun
+	url = git@github.com:rexera/Pun2Pun.git
