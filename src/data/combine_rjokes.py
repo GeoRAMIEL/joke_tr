@@ -8,6 +8,8 @@ import sys
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
 
+from tqdm import tqdm
+
 from filter_rjokes import DEFAULT_MODEL, ROOT, create_response, read_api_key
 
 PROMPT_VERSION = "1"
@@ -121,7 +123,7 @@ def main():
             mode="w", encoding="utf-8", dir=args.output.parent, delete=False
         ) as output:
             temporary_path = Path(output.name)
-            for record in records:
+            for record in tqdm(records, desc="Combining jokes", unit="joke"):
                 combined = combine(record, key)
                 fallback_count += combined["combination"]["used_fallback"]
                 output.write(json.dumps(combined, ensure_ascii=False) + "\n")

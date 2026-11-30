@@ -5,13 +5,14 @@ import json
 from pathlib import Path
 import sys
 
+from tqdm import tqdm
+
 
 def build_dataset(path, min_score):
     dataset = []
     with path.open(encoding="utf-8") as source:
-        for line_number, line in enumerate(source, start=1):
-            if not line.strip():
-                continue
+        records = ((number, line) for number, line in enumerate(source, 1) if line.strip())
+        for line_number, line in tqdm(records, desc="Filtering dataset", unit="joke"):
             try:
                 record = json.loads(line)
                 if not isinstance(record, dict) or type(record.get("score")) is not int:

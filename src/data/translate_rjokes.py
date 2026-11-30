@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 from urllib.error import HTTPError
 
+from tqdm import tqdm
+
 from filter_rjokes import DEFAULT_MODEL, ROOT, create_response, read_api_key
 
 LANGUAGES = {
@@ -136,7 +138,7 @@ def main(translate_joke=translate, description=__doc__, *, eligible=None):
         jokes = list(kept_jokes(args.input, args.limit, eligible))
         key = read_api_key(args.key_file) if jokes else None
         with args.output.open("x", encoding="utf-8") as output:
-            for joke in jokes:
+            for joke in tqdm(jokes, desc="Translating jokes", unit="joke"):
                 translated = translate_joke(joke, args.language, key)
                 output.write(json.dumps(translated, ensure_ascii=False) + "\n")
                 count += 1

@@ -2,7 +2,7 @@
 
 Computational Humour Course Project
 
-Run the commands from the repository root and use fresh output filenames. The data scripts and the Hit and Ovl evaluators use `OPENAI_API_KEY` or the root `gpt-key.txt`. Pass `--key-file` to use a different key file. Install the local Cos dependencies with `python -m pip install -r requirements.txt`.
+Run the commands from the repository root and use fresh output filenames. The data scripts and the Hit and Ovl evaluators use `OPENAI_API_KEY` or the root `gpt-key.txt`. Pass `--key-file` to use a different key file. Install the Python dependencies with `python -m pip install -r requirements.txt`.
 
 ## Prepare the data
 
