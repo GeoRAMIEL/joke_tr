@@ -27,19 +27,22 @@ python src/data/build_rjokes_dataset.py --input /tmp/rjokes-combined.jsonl \
 
 ## Translate the jokes
 
-The three commands take combined JSONL, translate records marked `keep`, and write draft JSONL. Use `--language mandarin` or `--language vietnamese`.
+All four commands read the exported dataset JSON array and write draft JSONL with the source identifiers. Use `--language mandarin` or `--language vietnamese`.
 
 - **`translate_rjokes.py`** drafts translations using the joke and screening annotations.
 - **`translate_rjokes_source_only.py`** drafts translations from the English joke alone.
-- **`translate_rjokes_puns.py`** selects records tagged for wordplay and uses the [context-driven translation approach](src/pun_translation_approach.md).
+- **`translate_rjokes_conex.py`** translates both pun and non-pun jokes. It uses [context-driven wordplay expansion](src/pun_translation_approach.md) for puns and adapts other jokes around their original humour mechanism.
+- **`translate_jokes_pun2pun.py`** drafts translations from the English joke using Pun2Pun’s Constant-Variable Optimization prompt.
 
 ```bash
-python src/data/translate_rjokes.py --input /tmp/rjokes-combined.jsonl \
+python src/data/translate_rjokes.py --input /tmp/rjokes-dataset.json \
   --language mandarin --output /tmp/rjokes-draft.jsonl
-python src/data/translate_rjokes_source_only.py --input /tmp/rjokes-combined.jsonl \
+python src/data/translate_rjokes_source_only.py --input /tmp/rjokes-dataset.json \
   --language mandarin --output /tmp/rjokes-source-only.jsonl
-python src/data/translate_rjokes_puns.py --input /tmp/rjokes-combined.jsonl \
-  --language mandarin --output /tmp/rjokes-puns.jsonl
+python src/data/translate_rjokes_conex.py --input /tmp/rjokes-dataset.json \
+  --language mandarin --output /tmp/rjokes-conex.jsonl
+python src/data/translate_jokes_pun2pun.py --input /tmp/rjokes-dataset.json \
+  --language mandarin --output /tmp/rjokes-pun2pun.jsonl
 ```
 
 ## Evaluate a translation draft
