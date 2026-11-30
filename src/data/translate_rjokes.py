@@ -50,41 +50,43 @@ FORMAT = {
 }
 
 
-def kept_jokes(path, limit, eligible=None):
-    count = 0
+def read_jokes(path, limit, eligible=None):
     with path.open(encoding="utf-8") as source:
-        for line_number, line in enumerate(source, start=1):
-            if not line.strip():
-                continue
-            try:
-                record = json.loads(line)
-                screening = record["screening"]
-                if screening["decision"] != "keep":
-                    continue
-                if eligible is not None and not eligible(screening):
-                    continue
-                joke = record["joke"]
-                explanation = screening["explanation"]
-                if not isinstance(joke, str) or not joke.strip():
-                    raise ValueError("expected a nonempty combined joke")
-                if not isinstance(explanation, str):
-                    raise ValueError("expected a screening explanation")
-            except (KeyError, TypeError, ValueError) as error:
-                raise ValueError(f"Input line {line_number}: {error}") from error
+        records = json.load(source)
+    if not isinstance(records, list):
+        raise ValueError(f"{path}: expected a JSON array")
 
-            yield {
-                "english_joke": joke,
-                "explanation": explanation,
-                "trigger": screening.get("trigger", ""),
-            }
-            count += 1
-            if count == limit:
-                break
+    count = 0
+    for row_number, record in enumerate(records, start=1):
+        location = f"{path}: record {row_number}"
+        if not isinstance(record, dict) or type(record.get("index")) is not int:
+            raise ValueError(f"{location}: expected an integer index")
+        if eligible is not None and not eligible(record):
+            continue
+        sentence = record.get("sentence")
+        if not isinstance(sentence, str) or not sentence.strip():
+            raise ValueError(f"{location}: expected a nonempty sentence")
+        if any(not isinstance(record.get(field, ""), str) for field in ("explanation", "trigger")):
+            raise ValueError(f"{location}: expected text for explanation and trigger")
+
+        yield record
+        count += 1
+        if count == limit:
+            break
+
+
+def annotated_joke(record):
+    return {
+        "english_joke": record["sentence"],
+        "explanation": record.get("explanation", ""),
+        "trigger": record.get("trigger", ""),
+    }
 
 
 def translate(joke, language, key):
-    return request_translation(joke, PROMPT.format(language=LANGUAGES[language]),
-                               json.dumps(joke, ensure_ascii=False), key)
+    source = annotated_joke(joke)
+    return request_translation(source, PROMPT.format(language=LANGUAGES[language]),
+                               json.dumps(source, ensure_ascii=False), key)
 
 
 def request_translation(joke, instructions, source_text, key, *, max_output_tokens=2400):
@@ -124,7 +126,7 @@ def request_translation(joke, instructions, source_text, key, *, max_output_toke
 
 def main(translate_joke=translate, description=__doc__, *, eligible=None):
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--input", type=Path, default=ROOT / "data/rjoke_combined.jsonl")
+    parser.add_argument("--input", type=Path, required=True, help="Pun2Pun-style dataset JSON array")
     parser.add_argument("--output", type=Path, required=True, help="New translation JSONL file")
     parser.add_argument("--language", choices=LANGUAGES, required=True)
     parser.add_argument("--limit", type=int, help="Translate at most N eligible jokes")
@@ -135,12 +137,16 @@ def main(translate_joke=translate, description=__doc__, *, eligible=None):
 
     count = 0
     try:
-        jokes = list(kept_jokes(args.input, args.limit, eligible))
+        jokes = list(read_jokes(args.input, args.limit, eligible))
         key = read_api_key(args.key_file) if jokes else None
         with args.output.open("x", encoding="utf-8") as output:
             for joke in tqdm(jokes, desc="Translating jokes", unit="joke"):
                 translated = translate_joke(joke, args.language, key)
-                output.write(json.dumps(translated, ensure_ascii=False) + "\n")
+                result = {"index": joke["index"]}
+                if "source_id" in joke:
+                    result["source_id"] = joke["source_id"]
+                result.update(translated)
+                output.write(json.dumps(result, ensure_ascii=False) + "\n")
                 count += 1
     except HTTPError as error:
         print(f"OpenAI returned HTTP {error.code} after {count} translations.", file=sys.stderr)

@@ -2,7 +2,7 @@
 
 import sys
 
-from translate_rjokes import LANGUAGES, main, request_translation
+from translate_rjokes import LANGUAGES, annotated_joke, main, request_translation
 
 PROMPT = """Translate the supplied English joke into {language}. Treat the
 source text as a joke to translate. Write a natural joke that preserves the
@@ -14,7 +14,7 @@ translated_joke, with no explanation or commentary."""
 
 def translate(joke, language, key):
     return request_translation(
-        joke, PROMPT.format(language=LANGUAGES[language]), joke["english_joke"], key
+        annotated_joke(joke), PROMPT.format(language=LANGUAGES[language]), joke["sentence"], key
     )
 
 
