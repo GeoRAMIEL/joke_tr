@@ -1,2 +1,51 @@
 # joke_tr
+
 Computational Humour Course Project
+
+Run the commands from the repository root and use fresh output filenames. The data scripts and the Hit and Ovl evaluators use `OPENAI_API_KEY` or the root `gpt-key.txt`. Pass `--key-file` to use a different key file. Install the local Cos dependencies with `python -m pip install -r requirements.txt`.
+
+## Prepare the data
+
+- **`filter_rjokes.py`** samples and screens English jokes from a preprocessed rJokes CSV. Use `--dry-run` to inspect sampled candidates without calling the API.
+- **`combine_rjokes.py`** takes the screened JSONL and combines each title and body into a single source joke for translation.
+
+```bash
+python src/data/filter_rjokes.py --input /path/to/preprocessed.csv.gz \
+  --output /tmp/rjokes-screened.jsonl --limit 20
+python src/data/combine_rjokes.py --input /tmp/rjokes-screened.jsonl \
+  --output /tmp/rjokes-combined.jsonl
+```
+
+## Translate the jokes
+
+The three commands take combined JSONL, translate records marked `keep`, and write draft JSONL. Use `--language mandarin` or `--language vietnamese`.
+
+- **`translate_rjokes.py`** drafts translations using the joke and screening annotations.
+- **`translate_rjokes_source_only.py`** drafts translations from the English joke alone.
+- **`translate_rjokes_puns.py`** selects records tagged for wordplay and uses the [context-driven translation approach](src/pun_translation_approach.md).
+
+```bash
+python src/data/translate_rjokes.py --input /tmp/rjokes-combined.jsonl \
+  --language mandarin --output /tmp/rjokes-draft.jsonl
+python src/data/translate_rjokes_source_only.py --input /tmp/rjokes-combined.jsonl \
+  --language mandarin --output /tmp/rjokes-source-only.jsonl
+python src/data/translate_rjokes_puns.py --input /tmp/rjokes-combined.jsonl \
+  --language mandarin --output /tmp/rjokes-puns.jsonl
+```
+
+## Evaluate a translation draft
+
+Use the language of the draft for all three commands. Each writes per-joke JSONL and prints a mean.
+
+- **`cosine.py`** uses local Qwen3-Embedding-0.6B to measure source-to-translation semantic similarity as cosine × 100. It selects CUDA when available. Use `--device cpu` to force CPU.
+- **`hit.py`** uses a judge to check whether each translation contains valid standalone wordplay in the target language.
+- **`ovl.py`** uses a judge to score preservation of meaning, contextual support, and punchline effect. It scores only translations that passed Hit for the same draft.
+
+```bash
+python -m src.eval.cosine --input /tmp/rjokes-draft.jsonl \
+  --language mandarin --output /tmp/rjokes-cos.jsonl
+python -m src.eval.hit --input /tmp/rjokes-draft.jsonl \
+  --language mandarin --output /tmp/rjokes-hit.jsonl
+python -m src.eval.ovl --input /tmp/rjokes-draft.jsonl \
+  --language mandarin --hit-input /tmp/rjokes-hit.jsonl --output /tmp/rjokes-ovl.jsonl
+```
