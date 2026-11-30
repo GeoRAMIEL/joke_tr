@@ -7,6 +7,14 @@ import sys
 
 from tqdm import tqdm
 
+ANNOTATION_FIELDS = (
+    "primary_mechanism",
+    "secondary_mechanisms",
+    "trigger",
+    "explanation",
+    "flags",
+)
+
 
 def build_dataset(path, min_score):
     dataset = []
@@ -31,10 +39,15 @@ def build_dataset(path, min_score):
                     if not isinstance(value, str) or not value.strip():
                         raise ValueError(f"expected a nonempty {field}")
 
+                missing = [field for field in ANNOTATION_FIELDS if field not in screening]
+                if missing:
+                    raise ValueError(f"missing screening fields: {', '.join(missing)}")
+
                 dataset.append({
                     "index": len(dataset) + 1,
                     "sentence": record["joke"],
                     "source_id": record["source_id"],
+                    **{field: screening[field] for field in ANNOTATION_FIELDS},
                 })
             except ValueError as error:
                 raise ValueError(f"{path}:{line_number}: {error}") from error

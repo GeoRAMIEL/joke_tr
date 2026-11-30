@@ -18,7 +18,7 @@ python src/data/combine_rjokes.py --input /tmp/rjokes-screened.jsonl \
 
 ### Export the source dataset
 
-**`build_rjokes_dataset.py`** converts combined JSONL into a Pun2Pun-style JSON array with `index` (starting at 1), `sentence`, and `source_id`. It keeps records marked `keep` with a Reddit score of at least `--min_score` (default 100). This runs locally without an API key.
+**`build_rjokes_dataset.py`** converts combined JSONL into a Pun2Pun-style JSON array with `index` (starting at 1), `sentence`, and `source_id`, plus the screening fields `primary_mechanism`, `secondary_mechanisms`, `trigger`, `explanation`, and `flags`. It keeps records marked `keep` with a Reddit score of at least `--min_score` (default 100). This runs locally without an API key.
 
 ```bash
 python src/data/build_rjokes_dataset.py --input /tmp/rjokes-combined.jsonl \
