@@ -38,7 +38,7 @@ python src/data/translate_rjokes_puns.py --input /tmp/rjokes-combined.jsonl \
 Use the language of the draft for all three commands. Each writes per-joke JSONL and prints a mean.
 
 - **`cosine.py`** uses local Qwen3-Embedding-0.6B to measure source-to-translation semantic similarity as cosine × 100. It selects CUDA when available. Use `--device cpu` to force CPU.
-- **`hit.py`** uses a judge to check whether each translation contains valid standalone wordplay in the target language.
+- **`hit.py`** uses a judge to check whether each translation contains valid standalone wordplay in the target language. Wordplay that depends on untranslated English does not count. The judge's decisions vary between calls, so it asks three times per translation and keeps the majority decision. Each vote is saved under `votes`. Use `--votes` to change the count (odd numbers only).
 - **`ovl.py`** uses a judge to score preservation of meaning, contextual support, and punchline effect. It scores only translations that passed Hit for the same draft.
 
 ```bash

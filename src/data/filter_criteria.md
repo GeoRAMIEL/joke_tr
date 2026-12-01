@@ -29,7 +29,7 @@ python3 src/data/filter_rjokes.py --limit 3 --output data/rjokes-smoke.jsonl
 python3 src/data/filter_rjokes.py --limit 200 --output data/rjokes-pilot.jsonl
 ```
 
-The script uses the Python standard library. The default model is GPT-6 Luna, which is priced for high-volume work. Override it with `--model`. Live runs read `OPENAI_API_KEY` first and then the repository's `gpt-key.txt` or the file supplied via `--key-file`. Each request sends a single title and body to the Responses API, with a strict JSON schema and a 600-token output cap. [Model and pricing](https://developers.openai.com/api/docs/models/gpt-6-luna)
+The script uses the Python standard library. The default model is GPT-6 Luna, which is priced for high-volume work. Override it with `--model`. Live runs read `OPENAI_API_KEY` first and then the repository's `gpt-key.txt` or the file supplied via `--key-file`. Each request sends a single title and body to the Responses API, with a strict JSON schema and a 2,000-token output cap. The cap includes reasoning tokens, so a lower cap can leave a record as `review` with reason `incomplete_response`. [Model and pricing](https://developers.openai.com/api/docs/models/gpt-6-luna)
 
 The JSONL output contains every screened candidate with its source fields, decision, explanation and tags when available, prompt version, model, and token usage. Dry-run output contains only candidate records. Use a new output path for each run. If an API request fails, completed records remain in the output and the script exits with an error.
 
