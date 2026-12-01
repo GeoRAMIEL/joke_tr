@@ -2,7 +2,7 @@
 
 Computational Humour Course Project
 
-Run the commands from the repository root and use fresh output filenames. The data scripts and the Hit and Ovl evaluators use `OPENAI_API_KEY` or the root `gpt-key.txt`. Pass `--key-file` to use a different key file. Install the local Cos dependencies with `python -m pip install -r requirements.txt`.
+Run the commands from the repository root and use fresh output filenames. The data scripts and the Hit and Ovl evaluators use `OPENAI_API_KEY` or the root `gpt-key.txt`. Pass `--key-file` to use a different key file. Install the Python dependencies with `python -m pip install -r requirements.txt`.
 
 ## Prepare the data
 
@@ -16,21 +16,33 @@ python src/data/combine_rjokes.py --input /tmp/rjokes-screened.jsonl \
   --output /tmp/rjokes-combined.jsonl
 ```
 
+### Export the source dataset
+
+**`build_rjokes_dataset.py`** converts combined JSONL into a Pun2Pun-style JSON array with `index` (starting at 1), `sentence`, and `source_id`, plus the screening fields `primary_mechanism`, `secondary_mechanisms`, `trigger`, `explanation`, and `flags`. It keeps records marked `keep` with a Reddit score of at least `--min_score` (default 100). This runs locally without an API key.
+
+```bash
+python src/data/build_rjokes_dataset.py --input /tmp/rjokes-combined.jsonl \
+  --output /tmp/rjokes-dataset.json --min_score 100
+```
+
 ## Translate the jokes
 
-The three commands take combined JSONL, translate records marked `keep`, and write draft JSONL. Use `--language mandarin` or `--language vietnamese`.
+All four commands read the exported dataset JSON array and write draft JSONL with the source identifiers. Use `--language mandarin` or `--language vietnamese`.
 
 - **`translate_rjokes.py`** drafts translations using the joke and screening annotations.
 - **`translate_rjokes_source_only.py`** drafts translations from the English joke alone.
-- **`translate_rjokes_puns.py`** selects records tagged for wordplay and uses the [context-driven translation approach](src/pun_translation_approach.md).
+- **`translate_rjokes_conex.py`** translates both pun and non-pun jokes. It uses [context-driven wordplay expansion](src/pun_translation_approach.md) for puns and adapts other jokes around their original humour mechanism.
+- **`translate_jokes_pun2pun.py`** drafts translations from the English joke using Pun2Pun’s Constant-Variable Optimization prompt.
 
 ```bash
-python src/data/translate_rjokes.py --input /tmp/rjokes-combined.jsonl \
+python src/data/translate_rjokes.py --input /tmp/rjokes-dataset.json \
   --language mandarin --output /tmp/rjokes-draft.jsonl
-python src/data/translate_rjokes_source_only.py --input /tmp/rjokes-combined.jsonl \
+python src/data/translate_rjokes_source_only.py --input /tmp/rjokes-dataset.json \
   --language mandarin --output /tmp/rjokes-source-only.jsonl
-python src/data/translate_rjokes_puns.py --input /tmp/rjokes-combined.jsonl \
-  --language mandarin --output /tmp/rjokes-puns.jsonl
+python src/data/translate_rjokes_conex.py --input /tmp/rjokes-dataset.json \
+  --language mandarin --output /tmp/rjokes-conex.jsonl
+python src/data/translate_jokes_pun2pun.py --input /tmp/rjokes-dataset.json \
+  --language mandarin --output /tmp/rjokes-pun2pun.jsonl
 ```
 
 ## Evaluate a translation draft

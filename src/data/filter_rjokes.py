@@ -14,6 +14,8 @@ import sys
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from tqdm import tqdm
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT = Path("/workspace/datasets/rJokesData/data/preprocessed.csv.gz")
 DEFAULT_MODEL = "gpt-6-luna"
@@ -245,7 +247,7 @@ def main():
         print(f"Local filter {dict(counts)}. Sampled {len(candidates)} candidates.", file=sys.stderr)
         decisions = Counter()
         with args.output.open("x", encoding="utf-8") as output:
-            for record in candidates:
+            for record in tqdm(candidates, desc="Screening jokes", unit="joke"):
                 if not args.dry_run:
                     record = classify(record, args.model, key)
                     decisions[record["screening"]["decision"]] += 1
