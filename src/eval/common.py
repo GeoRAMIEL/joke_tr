@@ -6,6 +6,8 @@ from itertools import islice
 from pathlib import Path
 import sys
 
+from tqdm import tqdm
+
 ROOT = Path(__file__).resolve().parents[2]
 LANGUAGES = ("mandarin", "vietnamese")
 
@@ -58,7 +60,7 @@ def run(parser, prepare, metric):
         rows, evaluate = prepare(args, rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8") as output:
-            for row in rows:
+            for row in tqdm(rows, desc=f"Evaluating {metric}", unit="joke"):
                 try:
                     result = evaluate(row)
                 except (OSError, ValueError, RuntimeError) as error:
