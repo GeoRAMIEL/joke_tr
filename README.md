@@ -60,7 +60,7 @@ python src/data/translate_jokes_pun2pun.py --input data/rjokes-dataset-10k-50up-
 Use the language of the draft for all three commands. Each writes per-joke JSONL and prints a mean.
 
 - **`cosine.py`** embeds the full source and translation separately, without query instructions, and reports cosine similarity × 100. It defaults to local `Qwen/Qwen3-Embedding-0.6B`, which produces 1,024-dimensional embeddings. Use `--device cpu` to force CPU. To use Pun2Pun’s original embedding model, pass `--backend dashscope` and set `DASHSCOPE_API_KEY` and `DASHSCOPE_BASE_URL` for Alibaba Cloud Model Studio. Each result records the embedding model. Use the same model for every run you compare.
-- **`hit.py`** uses the vendored Pun2Pun translation prompt and reads its `Final Answer: Yes/No` verdict.
+- **`hit.py`** uses a judge to check whether each translation contains valid standalone wordplay in the target language. Wordplay that depends on untranslated English does not count. Reads its `Final Answer: Yes/No` verdict. For Vietnamese, nói lái counts when the swap is exact, both phrases are real Vietnamese, and the context cues the hidden phrase. The judge's decisions vary between calls, so it asks three times per translation and keeps the majority decision. Each vote is saved under `votes`. Use `--votes` to change the count (odd numbers only).
 - **`ovl.py`** uses both vendored CVO prompts, including the original theory, examples, and scoring rubrics. It scores only translations that passed Hit for the same draft and weights the components 25%, 25%, and 50%.
 
 Mandarin uses the original prompts. Vietnamese adds target-language guidance and retains the Mandarin examples as illustrations of the method. Hit and Ovl use the project’s OpenAI judge by default and accept `--model`. The vendored scripts use Qwen Max, so judge scores can differ even with identical prompts. Regenerate Hit before running Ovl when comparing results from this implementation.
@@ -72,4 +72,13 @@ python -m src.eval.hit --input output/tmp/rjokes_cn_conex.jsonl \
   --language mandarin --output output/tmp/eval/rjokes_cn_conex_hit.jsonl
 python -m src.eval.ovl --input output/tmp/rjokes_cn_conex.jsonl \
   --language mandarin --hit-input output/tmp/eval/rjokes_cn_conex_hit.jsonl --output output/tmp/eval/rjokes_cn_conex_ovl.jsonl
+```
+
+## Compare drafts
+
+**`summary.py`** shows one table with the mean Cos, the Hit rate and its number of split votes, and the mean Ovl with its count for every draft in one or more results folders. It groups files named `<draft>-cos.jsonl`, `<draft>-hit.jsonl`, and `<draft>-ovl.jsonl`, so give each draft's three result files the same prefix. It runs locally without an API key.
+
+```bash
+python -m src.eval.summary /tmp/results
+python -m src.eval.summary /tmp/results-mandarin /tmp/results-vietnamese
 ```

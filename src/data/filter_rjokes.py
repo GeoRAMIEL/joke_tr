@@ -188,7 +188,7 @@ def classify(record, model, key):
         "instructions": PROMPT,
         "input": json.dumps(source, ensure_ascii=False),
         "text": {"format": FORMAT},
-        "max_output_tokens": 600,
+        "max_output_tokens": 2000,
         "store": False,
     }
     result = create_response(payload, key)

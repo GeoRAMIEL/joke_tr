@@ -2,6 +2,23 @@
 
 from textwrap import dedent
 
+TARGET_PROMPTS = {
+    "mandarin": (
+        "Judge the translation as a native speaker of Mandarin Chinese. Use Mandarin "
+        "pronunciation, including tones, and Chinese character forms and meanings. "
+        "Check that both readings are naturally cued for a Mandarin reader."
+    ),
+    "vietnamese": (
+        "Judge the translation as a native speaker of Vietnamese. Use Vietnamese "
+        "pronunciation, including tones, and consider spelling and diacritics. "
+        "Count nói lái as valid Vietnamese wordplay: two syllables swap their rhymes, "
+        "with or without their tones (xinh lắm → xăm lính, thầy giáo → tháo giầy), so "
+        "the stated phrase hides another phrase. Accept it only when the swap is exact, "
+        "both phrases are real Vietnamese, and the context cues the hidden phrase. "
+        "Check that both readings are naturally cued for a Vietnamese reader."
+    ),
+}
+
 
 definition = '''同音双关（homophonic pun）指两个词发音相同或相似，但意义不同，由此构成双关；
 同形双关（homographic pun）指同一个词能够被理解为两重意思，或两个词形相同或相似，但意义不同，由此构成双关。
