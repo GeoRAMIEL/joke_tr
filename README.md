@@ -45,13 +45,13 @@ All four commands read the exported dataset JSON array and write draft JSONL wit
 The **Vanilla**, **ConEx**, **Pun2Pun** results are used for our evaluations.
 
 ```bash
-python src/data/translate_rjokes.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes-draft.jsonl
-python src/data/translate_rjokes_source_only.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes_source_only.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes_cn_vanilla.jsonl
-python src/data/translate_rjokes_conex.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes_conex.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes_cn_conex.jsonl
-python src/data/translate_jokes_pun2pun.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes_pun2pun.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes_cn_pun2pun.jsonl
 ```
 

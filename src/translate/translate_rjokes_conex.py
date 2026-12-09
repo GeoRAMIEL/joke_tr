@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 import sys
 
-from translate_rjokes import FORMAT, LANGUAGES, annotated_joke, main, request_translation
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.translate.translate_rjokes import FORMAT, LANGUAGES, annotated_joke, main, request_translation
 
 APPROACH_PATH = Path(__file__).resolve().parents[1] / "pun_translation_approach.md"
 

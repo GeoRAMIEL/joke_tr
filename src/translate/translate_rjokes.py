@@ -8,7 +8,10 @@ from urllib.error import HTTPError
 
 from tqdm import tqdm
 
-from filter_rjokes import DEFAULT_MODEL, ROOT, create_response, read_api_key
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.data.filter_rjokes import DEFAULT_MODEL, ROOT, create_response, read_api_key
 
 LANGUAGES = {
     "mandarin": "natural written Mandarin Chinese using simplified characters",
