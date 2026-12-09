@@ -12,14 +12,50 @@ COMPONENTS = {"ovl1": 0.25, "ovl2": 0.25, "ovl3": 0.50}
 
 
 ANALYSIS_FIELDS = ("SM1", "SM2", "SPM", "TM1", "TM2", "TPM")
+EXTRACTION_SCHEMA = {field: {"type": "string"} for field in ANALYSIS_FIELDS}
+SCORES_SCHEMA = {
+    field: {"type": "number", "minimum": 0, "maximum": 100} for field in COMPONENTS
+}
 
 
-def parse_section(response, section):
-    match = re.search(rf"{section}:\s*(\{{.*\}})\s*$", response, re.DOTALL)
-    if not match:
-        raise ValueError(f"Judge output is missing the {section} JSON object")
-    payload = match[1].replace("'", '"') if section == "Scores" else match[1]
-    return json.loads(payload)
+def parse_section(response, section, properties):
+    decoder = json.JSONDecoder()
+    candidates = [response]
+    if section == "Scores":
+        candidates.append(response.replace("'", '"'))
+    for text in candidates:
+        # The final object may be bare or surrounded by headings, fences, or prose.
+        for match in reversed(list(re.finditer(r"\{", text))):
+            try:
+                data, _ = decoder.raw_decode(text, match.start())
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(data, dict) or not properties.keys() <= data.keys():
+                continue
+            if section == "Extraction":
+                valid = all(type(data[field]) is str for field in properties)
+            else:
+                valid = all(
+                    type(data[field]) in (int, float) and 0 <= data[field] <= 100
+                    for field in properties
+                )
+            if valid:
+                return {field: data[field] for field in properties}
+    raise ValueError(f"Judge output is missing a valid {section} JSON object")
+
+
+def judge_section(judge, instructions, prompt, section, properties):
+    reply = judge(instructions, prompt)
+    try:
+        return parse_section(reply, section, properties)
+    except ValueError:
+        # Keep the original rubric. Constrain only the retry's output format.
+        reply = judge(
+            instructions + "\n\nReturn only the required JSON object for this stage.",
+            prompt,
+            properties=properties,
+        )
+        return parse_section(reply, section, properties)
 
 
 def passing_rows(rows, hit_path):
@@ -52,19 +88,14 @@ def prepare(args, rows):
 
     def evaluate(row):
         pair = joke_pair(row)
-        extraction = judge(extraction_prompt, step_1_user.format(**pair))
-        analysis = parse_section(extraction, "Extraction")
-        if any(not isinstance(analysis.get(field), str) for field in ANALYSIS_FIELDS):
-            raise ValueError("Invalid CVO extraction")
-
-        scoring = judge(scoring_prompt, step_2_user.format(**pair, cvo=analysis))
-        scores = parse_section(scoring, "Scores")
-        for field in COMPONENTS:
-            value = scores.get(field)
-            if type(value) not in (int, float) or not 0 <= value <= 100:
-                raise ValueError(f"Invalid overlap score: {field}")
+        analysis = judge_section(
+            judge, extraction_prompt, step_1_user.format(**pair), "Extraction", EXTRACTION_SCHEMA
+        )
+        scores = judge_section(
+            judge, scoring_prompt, step_2_user.format(**pair, cvo=analysis), "Scores", SCORES_SCHEMA
+        )
         score = sum(scores[field] * weight for field, weight in COMPONENTS.items())
-        return {"analysis": analysis, **{field: scores[field] for field in COMPONENTS}, "ovl": score}
+        return {"analysis": analysis, **scores, "ovl": score}
 
     return rows, evaluate
 

@@ -7,6 +7,17 @@ from .judge import add_judge_options, joke_pair, make_judge
 from .prompts import HIT_SYSTEM, HIT_USER, for_language
 
 
+def parse_hit(response):
+    match = re.search(
+        r"^\s*Final Answer:\s*(Yes|No)\b", response, re.IGNORECASE | re.MULTILINE
+    )
+    if not match:
+        match = re.match(r"\s*(Yes|No)\b", response, re.IGNORECASE)
+    if not match:
+        raise ValueError("Hit judge reply is missing a Yes/No verdict")
+    return match[1].lower() == "yes"
+
+
 def prepare(args, rows):
     if not rows:
         return rows, None
@@ -15,8 +26,7 @@ def prepare(args, rows):
 
     def evaluate(row):
         response = judge(instructions, HIT_USER.format(**joke_pair(row)))
-        match = re.search(r"Final Answer:\s*(Yes|No)", response, re.IGNORECASE)
-        return {"hit": bool(match and match[1].lower() == "yes"), "reason": response}
+        return {"hit": parse_hit(response), "reason": response}
 
     return rows, evaluate
 

@@ -14,14 +14,27 @@ def add_judge_options(parser):
 def make_judge(args):
     key = read_api_key(args.key_file)
 
-    def judge(instructions, prompt):
-        response = create_response({
+    def judge(instructions, prompt, *, properties=None):
+        payload = {
             "model": args.model,
             "instructions": instructions,
             "input": prompt,
             "max_output_tokens": 2400,
             "store": False,
-        }, key)
+        }
+        if properties is not None:
+            payload["text"] = {"format": {
+                "type": "json_schema",
+                "name": "ovl_result",
+                "strict": True,
+                "schema": {
+                    "type": "object",
+                    "properties": properties,
+                    "required": list(properties),
+                    "additionalProperties": False,
+                },
+            }}
+        response = create_response(payload, key)
         if response.get("status") != "completed":
             raise ValueError(f"OpenAI response status: {response.get('status')}")
         parts = [
