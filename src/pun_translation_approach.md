@@ -91,13 +91,15 @@ If no satisfactory translation can be produced after further exploration, return
 
 ## Output
 
-Use the analysis, keyword expansion, candidates, and ranking to choose the final translation. Return one JSON object with these two fields:
+Return one JSON object. Fill in `conex_work` as you carry out the steps, before giving the final translation:
 
-```json
-{
-  "translatable": true,
-  "translated_joke": "Final joke in the target language"
-}
-```
+- `source_analysis` covers the setup, punchline, mechanisms, and essential versus flexible details.
+- `keyword_expansion` lists source concepts with their target-language associations, grouped by semantic domain. Include concepts from outside the original pun.
+- `pun_opportunities` lists the target expressions, their readings, and how each reading connects to the source context. Include rejected options with concrete reasons.
+- `candidate_jokes` lists complete target-language drafts in numbered order. For puns, draft options based on distinct mechanisms when viable.
+- `candidate_ranking` compares the numbered drafts using the evaluation criteria above and gives their order.
+- `selection_and_refinement` identifies the selected draft, explains the edits made, and records any limitations.
 
-Set `translatable` to `true` when the selected version preserves the humour as a standalone joke in the target language. Otherwise set it to `false` and put the best available rendition in `translated_joke`. The string should contain the complete setup and punchline with any meaningful line breaks. Emit the JSON object directly, without Markdown fences, analysis, or commentary. The local script extracts `translated_joke` directly from this field.
+For a non-pun, record the source mechanism, target phrasing considered, draft comparison, and selection. Use an empty `pun_opportunities` array. If a pun yields no viable alternatives, record the options tested and why they failed.
+
+Finish with `translatable` and `translated_joke`. Set `translatable` to `true` when the selected version preserves the humour as a standalone joke in the target language. Otherwise set it to `false` and give the best available rendition. Include the complete setup and punchline with meaningful line breaks in `translated_joke`. Emit the JSON object directly, with no surrounding text or Markdown fences.

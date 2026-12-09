@@ -2,10 +2,22 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import re
 
 from .common import parser_for, run
 from .judge import add_judge_options, joke_pair, make_judge
-from .prompts import DATA_INSTRUCTIONS, HIT, TARGET_PROMPTS
+from .prompts import HIT_SYSTEM, HIT_USER, for_language
+
+
+def parse_hit(response):
+    match = re.search(
+        r"^\s*Final Answer:\s*(Yes|No)\b", response, re.IGNORECASE | re.MULTILINE
+    )
+    if not match:
+        match = re.match(r"\s*(Yes|No)\b", response, re.IGNORECASE)
+    if not match:
+        raise ValueError("Hit judge reply is missing a Yes/No verdict")
+    return match[1].lower() == "yes"
 
 
 def odd_positive(value):
@@ -19,16 +31,17 @@ def prepare(args, rows):
     if not rows:
         return rows, None
     judge = make_judge(args)
-    instructions = "\n\n".join((DATA_INSTRUCTIONS, TARGET_PROMPTS[args.language], HIT))
-    schema = {"hit": {"type": "boolean"}, "reason": {"type": "string"}}
+    instructions = for_language(HIT_SYSTEM, args.language)
 
     def evaluate(row):
-        # The judge's decisions vary between calls, so take the majority of several.
+        prompt = HIT_USER.format(**joke_pair(row))
+
+        def cast_vote(_):
+            response = judge(instructions, prompt)
+            return {"hit": parse_hit(response), "reason": response}
+
         with ThreadPoolExecutor(args.votes) as pool:
-            votes = list(pool.map(
-                lambda _: judge("pun_hit", instructions, joke_pair(row), schema),
-                range(args.votes),
-            ))
+            votes = list(pool.map(cast_vote, range(args.votes)))
         hit = sum(vote["hit"] for vote in votes) > args.votes // 2
         reason = next(vote["reason"] for vote in votes if vote["hit"] == hit)
         return {"hit": hit, "reason": reason, "votes": votes}

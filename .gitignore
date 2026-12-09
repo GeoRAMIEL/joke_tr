@@ -226,5 +226,8 @@ __marimo__/
 
 gpt-key.txt
 
-/data
+data/
+!data/rjokes-dataset-10k-50up.json
+!data/rjokes-dataset-10k-50up-wordplay.json
 
+output/

@@ -89,12 +89,13 @@ def translate(joke, language, key):
                                json.dumps(source, ensure_ascii=False), key)
 
 
-def request_translation(joke, instructions, source_text, key, *, max_output_tokens=2400):
+def request_translation(joke, instructions, source_text, key, *, max_output_tokens=2400, output_format=FORMAT):
     response = create_response({
         "model": DEFAULT_MODEL,
         "instructions": instructions,
         "input": source_text,
-        "text": {"format": FORMAT},
+        "reasoning": {"summary": "auto"},
+        "text": {"format": output_format},
         "max_output_tokens": max_output_tokens,
         "store": False,
     }, key)
@@ -116,11 +117,19 @@ def request_translation(joke, instructions, source_text, key, *, max_output_toke
     if not translated_joke:
         raise ValueError("OpenAI returned an empty translation")
 
+    reasoning_summary = [
+        part["text"]
+        for item in response.get("output", [])
+        if item["type"] == "reasoning"
+        for part in item.get("summary", [])
+        if part["type"] == "summary_text"
+    ]
     return {
         "english_joke": joke["english_joke"],
         "explanation": joke["explanation"],
-        "translatable": translation["translatable"],
+        **translation,
         "translated_joke": translated_joke,
+        "reasoning_summary": reasoning_summary,
     }
 
 
