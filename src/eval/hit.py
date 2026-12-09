@@ -1,21 +1,22 @@
 """Judge whether each translation contains valid target-language wordplay."""
 
+import re
+
 from .common import parser_for, run
 from .judge import add_judge_options, joke_pair, make_judge
-from .prompts import DATA_INSTRUCTIONS, HIT, TARGET_PROMPTS
+from .prompts import HIT_SYSTEM, HIT_USER, for_language
 
 
 def prepare(args, rows):
     if not rows:
         return rows, None
     judge = make_judge(args)
-    instructions = "\n\n".join((DATA_INSTRUCTIONS, TARGET_PROMPTS[args.language], HIT))
+    instructions = for_language(HIT_SYSTEM, args.language)
 
     def evaluate(row):
-        return judge("pun_hit", instructions, joke_pair(row), {
-            "hit": {"type": "boolean"},
-            "reason": {"type": "string"},
-        })
+        response = judge(instructions, HIT_USER.format(**joke_pair(row)))
+        match = re.search(r"Final Answer:\s*(Yes|No)", response, re.IGNORECASE)
+        return {"hit": bool(match and match[1].lower() == "yes"), "reason": response}
 
     return rows, evaluate
 

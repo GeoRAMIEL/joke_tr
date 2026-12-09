@@ -1,12 +1,25 @@
 """Score overlap for translations that passed Hit."""
 
+import json
 from pathlib import Path
+import re
 
 from .common import parser_for, read_jsonl, run
 from .judge import add_judge_options, joke_pair, make_judge
-from .prompts import DATA_INSTRUCTIONS, EXTRACT, OVERLAP, TARGET_PROMPTS
+from .prompts import for_language, step_1_system, step_1_user, step_2_system, step_2_user
 
 COMPONENTS = {"ovl1": 0.25, "ovl2": 0.25, "ovl3": 0.50}
+
+
+ANALYSIS_FIELDS = ("SM1", "SM2", "SPM", "TM1", "TM2", "TPM")
+
+
+def parse_section(response, section):
+    match = re.search(rf"{section}:\s*(\{{.*\}})\s*$", response, re.DOTALL)
+    if not match:
+        raise ValueError(f"Judge output is missing the {section} JSON object")
+    payload = match[1].replace("'", '"') if section == "Scores" else match[1]
+    return json.loads(payload)
 
 
 def passing_rows(rows, hit_path):
@@ -34,18 +47,24 @@ def prepare(args, rows):
     if not rows:
         return rows, None
     judge = make_judge(args)
-    context = "\n\n".join((DATA_INSTRUCTIONS, TARGET_PROMPTS[args.language]))
+    extraction_prompt = for_language(step_1_system, args.language)
+    scoring_prompt = for_language(step_2_system, args.language)
 
     def evaluate(row):
         pair = joke_pair(row)
-        analysis = judge("overlap_analysis", f"{context}\n\n{EXTRACT}", pair, {
-            field: {"type": "string"} for field in ("SM1", "SM2", "SPM", "TM1", "TM2", "TPM")
-        })
-        scores = judge("overlap_scores", f"{context}\n\n{OVERLAP}", {
-            **pair, "analysis": analysis,
-        }, {field: {"type": "number"} for field in COMPONENTS})
+        extraction = judge(extraction_prompt, step_1_user.format(**pair))
+        analysis = parse_section(extraction, "Extraction")
+        if any(not isinstance(analysis.get(field), str) for field in ANALYSIS_FIELDS):
+            raise ValueError("Invalid CVO extraction")
+
+        scoring = judge(scoring_prompt, step_2_user.format(**pair, cvo=analysis))
+        scores = parse_section(scoring, "Scores")
+        for field in COMPONENTS:
+            value = scores.get(field)
+            if type(value) not in (int, float) or not 0 <= value <= 100:
+                raise ValueError(f"Invalid overlap score: {field}")
         score = sum(scores[field] * weight for field, weight in COMPONENTS.items())
-        return {"analysis": analysis, **scores, "ovl": score}
+        return {"analysis": analysis, **{field: scores[field] for field in COMPONENTS}, "ovl": score}
 
     return rows, evaluate
 

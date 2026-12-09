@@ -1,6 +1,5 @@
-"""Structured judging through the same OpenAI API used for translation."""
+"""Text judging through the same OpenAI API used for translation."""
 
-import json
 from pathlib import Path
 
 from src.data.filter_rjokes import DEFAULT_MODEL, create_response, read_api_key
@@ -15,22 +14,11 @@ def add_judge_options(parser):
 def make_judge(args):
     key = read_api_key(args.key_file)
 
-    def judge(name, instructions, data, properties):
+    def judge(instructions, prompt):
         response = create_response({
             "model": args.model,
             "instructions": instructions,
-            "input": json.dumps(data, ensure_ascii=False),
-            "text": {"format": {
-                "type": "json_schema",
-                "name": name,
-                "strict": True,
-                "schema": {
-                    "type": "object",
-                    "properties": properties,
-                    "required": list(properties),
-                    "additionalProperties": False,
-                },
-            }},
+            "input": prompt,
             "max_output_tokens": 2400,
             "store": False,
         }, key)
@@ -44,21 +32,12 @@ def make_judge(args):
         ]
         if any(part.get("type") == "refusal" for part in parts):
             raise ValueError("OpenAI refused the evaluation")
-        result = json.loads("".join(
+        return "".join(
             part["text"] for part in parts if part.get("type") == "output_text"
-        ))
-        for field, schema in properties.items():
-            value = result.get(field) if isinstance(result, dict) else None
-            if schema["type"] == "number":
-                valid = type(value) in (int, float) and 0 <= value <= 100
-            else:
-                valid = type(value) is {"string": str, "boolean": bool}[schema["type"]]
-            if not valid:
-                raise ValueError(f"Invalid judge response field: {field}")
-        return result
+        )
 
     return judge
 
 
 def joke_pair(row):
-    return {key: row[key] for key in ("english_joke", "translated_joke")}
+    return {"source": row["english_joke"], "translation": row["translated_joke"]}
