@@ -40,7 +40,7 @@ All four commands read the exported dataset JSON array and write draft JSONL wit
 - **`translate_rjokes.py`** drafts translations using the joke and screening annotations. (for pipeline debugging)
 - **`translate_rjokes_source_only.py`** translate from the English joke alone. **Vanilla** 
 - **`translate_rjokes_conex.py`** translates both pun and non-pun jokes. It uses [context-driven wordplay expansion](src/pun_translation_approach.md) for puns and adapts other jokes around their original humour mechanism. **ConEx**
-- **`translate_jokes_pun2pun.py`** drafts translations from the English joke using Pun2Pun’s Constant-Variable Optimization prompt. **Pun2Pun**
+- **`translate_jokes_pun2pun.py`** sends an English translation of Pun2Pun’s Constant-Variable Optimization prompt in a free-text Chat Completions request. It extracts the text after `Final Answer:` into `translated_joke`, falling back to the full reply if the marker is absent. **Pun2Pun**
 
 The **Vanilla**, **ConEx**, **Pun2Pun** results are used for our evaluations.
 

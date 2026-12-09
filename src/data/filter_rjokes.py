@@ -162,9 +162,9 @@ def sample_candidates(path, limit, max_words, seed):
     return candidates, counts
 
 
-def create_response(payload, key):
+def create_response(payload, key, *, endpoint="https://api.openai.com/v1/responses"):
     request = Request(
-        "https://api.openai.com/v1/responses",
+        endpoint,
         data=json.dumps(payload).encode(),
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
