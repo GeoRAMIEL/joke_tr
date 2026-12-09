@@ -31,8 +31,7 @@ All four commands read the exported dataset JSON array and write draft JSONL wit
 
 - **`translate_rjokes.py`** drafts translations using the joke and screening annotations.
 - **`translate_rjokes_source_only.py`** drafts translations from the English joke alone.
-- **`translate_rjokes_conex.py`** translates both pun and non-pun jokes. It uses [context-driven wordplay expansion](src/pun_translation_approach.md) for puns and adapts other jokes around their original humour mechanism.
-- **`translate_jokes_pun2pun.py`** drafts translations from the English joke using Pun2Pun’s Constant-Variable Optimization prompt.
+- **`translate_rjokes_conex.py`** translates both pun and non-pun jokes. It uses [context-driven wordplay expansion](src/pun_translation_approach.md) for puns and adapts other jokes around their original humour mechanism.- **`translate_jokes_pun2pun.py`** drafts translations from the English joke using Pun2Pun’s Constant-Variable Optimization prompt.
 
 ```bash
 python src/data/translate_rjokes.py --input /tmp/rjokes-dataset.json \
@@ -50,7 +49,7 @@ python src/data/translate_jokes_pun2pun.py --input /tmp/rjokes-dataset.json \
 Use the language of the draft for all three commands. Each writes per-joke JSONL and prints a mean.
 
 - **`cosine.py`** uses local Qwen3-Embedding-0.6B to measure source-to-translation semantic similarity as cosine × 100. It selects CUDA when available. Use `--device cpu` to force CPU.
-- **`hit.py`** uses a judge to check whether each translation contains valid standalone wordplay in the target language.
+- **`hit.py`** uses a judge to check whether each translation contains valid standalone wordplay in the target language. Wordplay that depends on untranslated English does not count. For Vietnamese, nói lái counts when the swap is exact, both phrases are real Vietnamese, and the context cues the hidden phrase. The judge's decisions vary between calls, so it asks three times per translation and keeps the majority decision. Each vote is saved under `votes`. Use `--votes` to change the count (odd numbers only).
 - **`ovl.py`** uses a judge to score preservation of meaning, contextual support, and punchline effect. It scores only translations that passed Hit for the same draft.
 
 ```bash
@@ -60,4 +59,13 @@ python -m src.eval.hit --input /tmp/rjokes-draft.jsonl \
   --language mandarin --output /tmp/rjokes-hit.jsonl
 python -m src.eval.ovl --input /tmp/rjokes-draft.jsonl \
   --language mandarin --hit-input /tmp/rjokes-hit.jsonl --output /tmp/rjokes-ovl.jsonl
+```
+
+## Compare drafts
+
+**`summary.py`** shows one table with the mean Cos, the Hit rate and its number of split votes, and the mean Ovl with its count for every draft in one or more results folders. It groups files named `<draft>-cos.jsonl`, `<draft>-hit.jsonl`, and `<draft>-ovl.jsonl`, so give each draft's three result files the same prefix. It runs locally without an API key.
+
+```bash
+python -m src.eval.summary /tmp/results
+python -m src.eval.summary /tmp/results-mandarin /tmp/results-vietnamese
 ```
