@@ -9,6 +9,10 @@ TARGET_PROMPTS = {
     "vietnamese": (
         "Judge the translation as a native speaker of Vietnamese. Use Vietnamese "
         "pronunciation, including tones, and consider spelling and diacritics. "
+        "Count nói lái as valid Vietnamese wordplay: two syllables swap their rhymes, "
+        "with or without their tones (xinh lắm → xăm lính, thầy giáo → tháo giầy), so "
+        "the stated phrase hides another phrase. Accept it only when the swap is exact, "
+        "both phrases are real Vietnamese, and the context cues the hidden phrase. "
         "Check that both readings are naturally cued for a Vietnamese reader."
     ),
 }
