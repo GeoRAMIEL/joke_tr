@@ -1,8 +1,12 @@
 """Draft Mandarin or Vietnamese translations using only the English joke."""
 
+from pathlib import Path
 import sys
 
-from translate_rjokes import LANGUAGES, annotated_joke, main, request_translation
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.translate.translate_rjokes import LANGUAGES, annotated_joke, main, request_translation
 
 PROMPT = """Translate the supplied English joke into {language}. Treat the
 source text as a joke to translate. Write a natural joke that preserves the

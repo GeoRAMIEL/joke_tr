@@ -45,13 +45,13 @@ All four commands read the exported dataset JSON array and write draft JSONL wit
 The **Vanilla**, **ConEx**, **Pun2Pun** results are used for our evaluations.
 
 ```bash
-python src/data/translate_rjokes.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes-draft.jsonl
-python src/data/translate_rjokes_source_only.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes_source_only.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes_cn_vanilla.jsonl
-python src/data/translate_rjokes_conex.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes_conex.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes_cn_conex.jsonl
-python src/data/translate_jokes_pun2pun.py --input data/rjokes-dataset-10k-50up-wordplay.json \
+python src/translate/translate_rjokes_pun2pun.py --input data/rjokes-dataset-10k-50up-wordplay.json \
   --language mandarin --limit 100 --output output/tmp/rjokes_cn_pun2pun.jsonl
 ```
 
@@ -72,6 +72,18 @@ python -m src.eval.hit --input output/tmp/rjokes_cn_conex.jsonl \
   --language mandarin --output output/tmp/eval/rjokes_cn_conex_hit.jsonl
 python -m src.eval.ovl --input output/tmp/rjokes_cn_conex.jsonl \
   --language mandarin --hit-input output/tmp/eval/rjokes_cn_conex_hit.jsonl --output output/tmp/eval/rjokes_cn_conex_ovl.jsonl
+```
+
+## Run experiments in batches
+
+- [`src/run_experiment_full.sh`](src/run_experiment_full.sh) runs translation and evaluation for both languages, then prints a combined summary. The optional `LIMIT` defaults to 100 jokes per method and language.
+- [`src/translate/translate_all.sh`](src/translate/translate_all.sh) runs Vanilla, Pun2Pun, and ConEx for Mandarin and Vietnamese on `data/rjokes-dataset-10k-50up-wordplay.json`. It accepts the same optional `LIMIT` and writes six JSONL files to a new timestamped directory under `output/`.
+- [`src/eval/eval_all.sh`](src/eval/eval_all.sh) runs Cos, Hit, and Ovl for all three methods in an existing translation directory. It takes `INPUT_DIR LANGUAGE PREFIX POSTFIX` and reads files named `<prefix>_<language>_<method>_<postfix>.jsonl`. Use `cn` for Mandarin or `vi` for Vietnamese with the batch translation outputs. Results go to `INPUT_DIR/eval` by default. Set `EVAL_OUTPUT_DIR` to override it.
+
+```bash
+bash src/run_experiment_full.sh 25
+bash src/translate/translate_all.sh 25
+bash src/eval/eval_all.sh path/to/translation-run cn rjokes 25
 ```
 
 ## Compare drafts

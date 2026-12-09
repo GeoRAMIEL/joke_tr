@@ -1,11 +1,15 @@
 """Translate English jokes using Pun2Pun's original CVO conversation format."""
 
 import re
+from pathlib import Path
 import sys
 from textwrap import dedent
 
-from filter_rjokes import DEFAULT_MODEL, create_response
-from translate_rjokes import main
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.data.filter_rjokes import DEFAULT_MODEL, create_response
+from src.translate.translate_rjokes import main
 
 # English translation of the prompt in
 # thirdparty/Pun2Pun/infer/translation/openai_infer_cvo.py.
