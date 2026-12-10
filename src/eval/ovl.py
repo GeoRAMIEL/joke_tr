@@ -79,7 +79,6 @@ def passing_rows(rows, hit_path):
 
 
 def prepare(args, rows):
-    rows = passing_rows(rows, args.hit_input)
     if not rows:
         return rows, None
     judge = make_judge(args)
@@ -104,7 +103,7 @@ def main():
     parser = parser_for(__doc__)
     parser.add_argument("--hit-input", type=Path, required=True, help="Results from the Hit command")
     add_judge_options(parser)
-    return run(parser, prepare, "ovl")
+    return run(parser, prepare, "ovl", select=lambda args, rows: passing_rows(rows, args.hit_input))
 
 
 if __name__ == "__main__":

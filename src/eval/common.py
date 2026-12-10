@@ -18,6 +18,7 @@ def parser_for(description):
     parser.add_argument("--output", type=Path, required=True, help="New results JSONL")
     parser.add_argument("--language", choices=LANGUAGES, required=True)
     parser.add_argument("--limit", type=int, help="Evaluate at most N draft records")
+    parser.add_argument("--resume", action="store_true", help="Keep matching results and evaluate missing rows")
     return parser
 
 
@@ -48,24 +49,48 @@ def drafts(args):
         }
 
 
-def run(parser, prepare, metric):
+def read_checkpoint(path, rows, metric):
+    expected = {row["line_number"]: row for row in rows}
+    scores = {}
+    for line_number, record in read_jsonl(path):
+        draft_line = record.get("line_number")
+        row = expected.get(draft_line) if type(draft_line) is int else None
+        score = record.get(metric)
+        valid_score = type(score) is bool if metric == "hit" else type(score) in (int, float)
+        if (row is None or draft_line in scores or not valid_score
+                or any(record.get(field) != value for field, value in row.items())):
+            raise ValueError(f"{path}:{line_number}: invalid or mismatched saved {metric} result")
+        scores[draft_line] = score
+    return scores
+
+
+def run(parser, prepare, metric, *, select=None):
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
     scores = []
     try:
         rows = list(drafts(args))
-        if args.output.exists():
+        existing = args.output.exists()
+        if existing and not args.resume:
             raise FileExistsError(f"Output already exists: {args.output}")
+        if select is not None:
+            rows = select(args, rows)
+        if existing:
+            saved = read_checkpoint(args.output, rows, metric)
+            scores.extend(saved.values())
+            rows = [row for row in rows if row["line_number"] not in saved]
+            print(f"Reusing {len(saved)} saved {metric} results.")
         rows, evaluate = prepare(args, rows)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        with args.output.open("x", encoding="utf-8") as output:
+        with args.output.open("a" if existing else "x", encoding="utf-8") as output:
             for row in tqdm(rows, desc=f"Evaluating {metric}", unit="joke"):
                 try:
                     result = evaluate(row)
                 except (OSError, ValueError, RuntimeError) as error:
                     raise ValueError(f"Draft line {row['line_number']}: {error}") from error
                 output.write(json.dumps({**row, **result}, ensure_ascii=False) + "\n")
+                output.flush()
                 scores.append(result[metric])
     except (ImportError, OSError, ValueError, RuntimeError) as error:
         print(f"Stopped after {len(scores)} results: {error}", file=sys.stderr)

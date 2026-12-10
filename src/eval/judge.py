@@ -25,7 +25,7 @@ def make_judge(args):
         if properties is not None:
             payload["text"] = {"format": {
                 "type": "json_schema",
-                "name": "ovl_result",
+                "name": "evaluation_result",
                 "strict": True,
                 "schema": {
                     "type": "object",

@@ -29,11 +29,11 @@ for strategy in vanilla pun2pun conex; do
   hit_output="$EVAL_OUTPUT_DIR/$stem-hit.jsonl"
 
   printf 'Evaluating %s ...\n' "$strategy"
-  python -m src.eval.cosine --input "$input" --language "$judge_language" \
+  python -m src.eval.cosine --resume --input "$input" --language "$judge_language" \
     --output "$EVAL_OUTPUT_DIR/$stem-cos.jsonl"
-  python -m src.eval.hit --input "$input" --language "$judge_language" \
+  python -m src.eval.hit --resume --input "$input" --language "$judge_language" \
     --output "$hit_output"
-  python -m src.eval.ovl --input "$input" --language "$judge_language" \
+  python -m src.eval.ovl --resume --input "$input" --language "$judge_language" \
     --hit-input "$hit_output" --output "$EVAL_OUTPUT_DIR/$stem-ovl.jsonl"
 done
 
